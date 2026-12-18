@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Deepseek Cat Ledger",
+    "description": "A pear-shaped Naimao redrawn from the supplied reference that wiggles in the DSH window. When signed in to DeepSeek, it reads your account balance and records balance decreases as today's spending. You can also log other expenses and set a monthly budget for over-budget alerts. Balances and ledger stay in this device's browser storage; credentials are never read or uploaded."
+  }
+}

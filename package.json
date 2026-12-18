@@ -1,0 +1,59 @@
+{
+  "name": "dsh-deepseek-cat-ledger",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Deepseek小猫记账本：a wiggling pear-shaped cat that tracks DeepSeek spending from your account balance.",
+  "license": "MIT",
+  "author": "Deepseek小猫记账本 contributors",
+  "homepage": "https://github.com/xunyueing/deepseek-cat-ledger#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xunyueing/deepseek-cat-ledger.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xunyueing/deepseek-cat-ledger/issues"
+  },
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "desktop-pet",
+    "expense-tracker",
+    "balance"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}
