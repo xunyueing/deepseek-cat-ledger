@@ -1,8 +1,18 @@
 # Deepseek小猫记账本 · Deepseek Cat Ledger
 
-一只住在 DSH 窗口里的梨形奶猫花钱提醒：照着提供的参考图重绘成圆滚滚的黄色梨形身体、淡黄绿眼圈、黑色圆眼、小小的微笑、尖耳朵和两只小爪。它默认停靠窗口右上角，大小和小鲸鱼插件接近，拖一拖就能换位置。
+> 养一只住在 DSH 窗口里的梨形奶猫：它会扭动，也会自动记录你今天的 DeepSeek 花费。
 
-![Deepseek小猫记账本图标](icon.svg)
+已上架 [dshopen.org](https://dshopen.org/plugins/dsh-deepseek-cat-ledger/) · MIT 开源 · DSH `0.3.0-rc.4` / Windows Desktop 实测
+
+![Deepseek小猫记账本实机预览：梨形奶猫和 DeepSeek 自动账单](https://raw.githubusercontent.com/xunyueing/deepseek-cat-ledger/main/docs/images/hero.png)
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/xunyueing/deepseek-cat-ledger/main/docs/images/demo.gif" alt="梨形奶猫在 DSH 窗口里扭动，脚下的今日已花标签实时更新" width="360">
+</p>
+
+**自动记账**（按 DeepSeek 账户余额下降估算） · **月预算与超支提醒** · **真会扭的梨形奶猫** · **数据只存本机**
+
+上面的动图和面板截图都来自插件在 DSH 桌面窗口中运行时的真实录屏，没有使用静态 mock 页面。奶猫照着提供的参考图重绘：圆滚滚的黄色梨形身体、淡黄绿眼圈、黑色圆眼、小小的微笑、尖耳朵和两只小爪。它默认停靠窗口右上角，大小和小鲸鱼插件接近，拖一拖就能换位置。
 
 ## 安装
 
