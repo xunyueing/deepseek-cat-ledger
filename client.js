@@ -1196,7 +1196,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'remote', 'remote.account'],
+      inject: ['slots', 'locale', 'remote', 'remote:account'],
       apply(pluginCtx) {
         ctx = pluginCtx;
         pluginCtx.effect(function () { return pluginCtx.locale.register(NS, 'zh', DICT.zh); });

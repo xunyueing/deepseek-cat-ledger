@@ -2,7 +2,7 @@
 
 > 养一只住在 DSH 窗口里的梨形奶猫：它会扭动，也会自动记录你今天的 DeepSeek 花费。
 
-已上架 [dshopen.org](https://dshopen.org/plugins/dsh-deepseek-cat-ledger/) · MIT 开源 · DSH `0.3.0-rc.4` / Windows Desktop 实测
+已上架 [dshopen.org](https://dshopen.org/plugins/dsh-deepseek-cat-ledger/) · MIT 开源 · DSH `0.4.0-rc.1` / Windows Desktop 实测
 
 ![Deepseek小猫记账本实机预览：梨形奶猫和 DeepSeek 自动账单](https://raw.githubusercontent.com/xunyueing/deepseek-cat-ledger/main/docs/images/hero.png)
 
@@ -17,7 +17,7 @@
 ## 安装
 
 - **从插件商店**：上架后，在 DSH 的「插件 → 发现」中找到 **Deepseek小猫记账本**（包名 `dsh-deepseek-cat-ledger`）并安装。
-- **本地安装**：打开 DSH 的「插件 → 添加插件」，选择本目录或发布包 `dsh-deepseek-cat-ledger-1.0.0.tgz`。
+- **本地安装**：打开 DSH 的「插件 → 添加插件」，选择本目录或发布包 `dsh-deepseek-cat-ledger-1.0.1.tgz`。
 - 安装后请确认 `@deepseek-ai/dsh-api-remotes` 与 `@deepseek-ai/dsh-deepseek-account` 处于启用状态（当前 DSH 桌面默认配置已经启用）。
 
 ## 自动记录 DeepSeek 花费
@@ -50,7 +50,7 @@
 
 ## 兼容性
 
-面向当前已安装的 DeepSeek Harness Web 界面，使用公开的 `shell.overlay` 插槽、主题变量，以及 `@deepseek-ai/dsh-api-remotes` 暴露的官方 `account.getBalance` / `account.getProfile` 接口，不读取或修改其他插件的界面。需要 `@deepseek-ai/dsh-deepseek-account` 和 `@deepseek-ai/dsh-api-remotes` 处于启用状态（当前 DSH 桌面配置默认启用）。
+面向当前已安装的 DeepSeek Harness Web 界面，使用公开的 `shell.overlay` 插槽、主题变量，以及 `@deepseek-ai/dsh-api-remotes` 暴露的官方 `account.getBalance` / `account.getProfile` 接口，不读取或修改其他插件的界面。需要 `@deepseek-ai/dsh-deepseek-account` 和 `@deepseek-ai/dsh-api-remotes` 处于启用状态（当前 DSH 桌面配置默认启用）。当前版本的 `engines.dsh` 声明为 `^0.4.0-rc.1`，并已使用 `remote:account` 注入键。
 
 奶猫是对用户提供的「奶猫」参考图重新绘制的原创矢量同人形象，不包含官方图片、商标或字体资源；与《奶龙》权利方没有关联，也未获其背书。
 

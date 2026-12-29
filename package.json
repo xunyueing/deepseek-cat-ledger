@@ -1,6 +1,6 @@
 {
   "name": "dsh-deepseek-cat-ledger",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "Deepseek小猫记账本：a wiggling pear-shaped cat that tracks DeepSeek spending from your account balance.",
   "license": "MIT",
@@ -24,7 +24,7 @@
     "balance"
   ],
   "engines": {
-    "dsh": "^0.3.0-rc.4"
+    "dsh": "^0.4.0-rc.1"
   },
   "exports": {
     ".": "./index.js",
