@@ -13,38 +13,74 @@ window.__ModuleLoader__.load({
     const PANEL_WIDTH = 312;
     const REMIND_EVERY_MS = 25000;
     const AUTO_REFRESH_MS = 60000;
-    const CLIENT_VERSION = '1.1.0';
+    const LOW_BALANCE_MICROS = 3 * 1000000;
+    const LOW_BALANCE_REMIND_MS = 60000;
+    const LOW_BALANCE_ANIM_MS = 5000;
+    const CLIENT_VERSION = '2.0.0';
+    const PET_ASSET_BASE = '/plugins/dsh-deepseek-cat-ledger/assets';
+    const DAILY_EXPRESSION_CHECK_MS = 5 * 60 * 1000;
+    const EXPRESSION_SETS = {
+      happy: ['happy1.webp', 'happy2.webp', 'happy3.webp', 'happy4.webp'],
+      tired: ['tired1.webp', 'tired2.webp', 'tired3.webp', 'tired4.webp'],
+      angry: ['angry1.webp', 'angry2.webp', 'angry3.webp', 'angry4.webp'],
+      shock: ['shock1.webp', 'shock2.webp', 'shock3.webp', 'shock4.webp'],
+      cute: ['cute1.webp', 'cute2.webp', 'cute3.webp', 'cute4.webp'],
+    };
+    const EXPRESSION_MS = { happy: 1440, tired: 1960, angry: 800, shock: 1200, cute: 1440 };
+    const PET_PRELOAD_FILES = Object.keys(EXPRESSION_SETS).reduce(function (all, key) {
+      return all.concat(EXPRESSION_SETS[key]);
+    }, []);
+    const PET_STATIC_IDLE_FILES = ['cute1.png', 'cute2.png', 'cute3.png', 'cute4.png'];
+    const LOW_BALANCE_PHRASE_KEYS = [
+      'notice.lowBalance1',
+      'notice.lowBalance2',
+      'notice.lowBalance3',
+      'notice.lowBalance4',
+      'notice.lowBalance5',
+    ];
+    const DEDUCT_PHRASE_KEYS = [
+      'notice.deduct1',
+      'notice.deduct2',
+      'notice.deduct3',
+      'notice.deduct4',
+      'notice.deduct5',
+    ];
+    const pendingRecharges = [];
 
     const DICT = {
       zh: {
         'pet.label': 'Deepseek小猫记账本：点击查看 DeepSeek 花费',
         'pet.hint': '点我看花费 · 拖我换位置',
-        'badge.today': '今日已花',
+        'badge.today': '本喵今天吃掉了',
         'notice.spend': '记好啦，又花了一笔！',
-        'notice.spendNear': '记好啦，预算快见底啦！本月已花',
-        'notice.spendOver': '记好啦，预算告急！本月已超出',
         'notice.dsSpend': 'DeepSeek 刚花了',
-        'notice.dsToday': 'DeepSeek 今日已花',
+        'notice.deduct': 'DeepSeek 扣费',
+        'notice.deduct1': '本喵的小鱼干又少一条',
+        'notice.deduct2': '喵呜，心在滴血',
+        'notice.deduct3': '铲屎官又破费了',
+        'notice.deduct4': '这笔账，本喵记下啦',
+        'notice.deduct5': '本喵的存款 −1',
+        'notice.recharge': '充值成功',
+        'notice.dsToday': 'DeepSeek 今天的伙食费',
         'notice.dsEmpty': 'DeepSeek 今天还没花钱',
-        'notice.overShort': '本月已超预算',
-        'notice.nearShort': '预算快见底啦',
         'notice.today': '今日已花',
         'notice.empty': '今天还没花钱，真棒！',
-        'notice.over': '预算告急！本月已超出',
-        'notice.near': '预算快见底啦，本月已花',
         'notice.autoReady': 'DeepSeek 已连接，开始自动记账',
         'notice.autoUpToDate': '余额已是最新',
         'notice.autoSignedOut': '还没登录 DeepSeek，暂时无法自动记账',
         'notice.autoFailed': '暂时读不到 DeepSeek 余额，稍后再试',
         'notice.autoUnsupported': '当前钱包币种暂不支持自动记账',
-        'panel.kicker': '奶猫替你盯着 DeepSeek 钱包',
+        'notice.lowBalanceBefore': '余额只剩',
+        'notice.lowBalance1': '，铲屎官快投喂',
+        'notice.lowBalance2': '，喵生艰难',
+        'notice.lowBalance3': '，小鱼干告急',
+        'notice.lowBalance4': '，钱包在哭',
+        'notice.lowBalance5': '，别让本喵啃空气',
+        'panel.kicker': '暹罗猫替你盯着 DeepSeek 钱包',
         'panel.title': 'Deepseek小猫记账本',
         'panel.close': '关闭 Deepseek小猫记账本面板',
         'panel.today': '今天花了',
-        'panel.month': '本月已花',
-        'panel.noBudget': '还没设月预算',
-        'panel.budget': '月预算',
-        'panel.overBy': '已超出',
+        'panel.month': '本月花费总额',
         'auto.title': 'DeepSeek 自动账单',
         'auto.loading': '正在读取 DeepSeek 余额…',
         'auto.balance': '账户余额',
@@ -64,17 +100,6 @@ window.__ModuleLoader__.load({
         'form.notePlaceholder': '备注（可选），例如：奶茶',
         'form.add': '记一笔',
         'form.invalid': '请输入 0.01 到 999999999.99 之间的金额，最多两位小数。',
-        'budget.open': '设置月预算',
-        'budget.edit': '修改月预算',
-        'budget.none': '未设置',
-        'budget.label': '每月预算',
-        'budget.placeholder': '例如 1500',
-        'budget.save': '保存',
-        'budget.cancel': '取消',
-        'budget.invalid': '请输入有效预算，最多两位小数；留空或 0 可清除预算。',
-        'budget.saved': '预算已记下，奶猫会替你盯紧。',
-        'budget.cleared': '已清除月预算，奶猫先不管预算啦。',
-        'budget.clearHint': '留空或填 0 可清除月预算。',
         'manual.title': '顺手记一笔其他花费（可选）',
         'manual.hint': '不是 DeepSeek 消费的日常开销，可以记在这里。',
         'list.title': '今日手动明细',
@@ -88,32 +113,36 @@ window.__ModuleLoader__.load({
       en: {
         'pet.label': 'Deepseek Cat Ledger: click to view DeepSeek spending',
         'pet.hint': 'Click for spending · drag to move',
-        'badge.today': 'Spent today',
+        'badge.today': 'I ate today',
         'notice.spend': 'Logged! Another little purchase.',
-        'notice.spendNear': 'Logged! Budget is nearly gone. Spent this month:',
-        'notice.spendOver': 'Logged — budget alert! Over by',
         'notice.dsSpend': 'DeepSeek just spent',
-        'notice.dsToday': 'DeepSeek spent today:',
+        'notice.deduct': 'DeepSeek charge',
+        'notice.deduct1': 'Another fish treat gone',
+        'notice.deduct2': 'Meow — my heart is bleeding',
+        'notice.deduct3': 'The human is spending again',
+        'notice.deduct4': 'Noted in my little ledger',
+        'notice.deduct5': 'My savings: −1',
+        'notice.recharge': 'Top-up received',
+        'notice.dsToday': 'DeepSeek\'s meals today',
         'notice.dsEmpty': 'DeepSeek has spent nothing today',
-        'notice.overShort': 'over budget this month by',
-        'notice.nearShort': 'budget is nearly gone',
         'notice.today': 'Spent today:',
         'notice.empty': 'Nothing spent today. Nice!',
-        'notice.over': 'Budget alert! Over by',
-        'notice.near': 'Budget is nearly gone. Spent this month:',
         'notice.autoReady': 'DeepSeek connected. Tracking automatically.',
         'notice.autoUpToDate': 'Balance is up to date',
         'notice.autoSignedOut': 'Sign in to DeepSeek to track spending automatically',
         'notice.autoFailed': 'Could not read the DeepSeek balance. Retrying soon.',
         'notice.autoUnsupported': 'This wallet currency is not supported yet',
-        'panel.kicker': 'Your little DeepSeek wallet watchdog',
+        'notice.lowBalanceBefore': 'Balance is only',
+        'notice.lowBalance1': ' — feed me, human!',
+        'notice.lowBalance2': ' — life as a cat is tough',
+        'notice.lowBalance3': ' — fish treats are running out',
+        'notice.lowBalance4': ' — my wallet is crying',
+        'notice.lowBalance5': ' — don\'t make me eat air',
+        'panel.kicker': 'Your Siamese cat DeepSeek wallet watchdog',
         'panel.title': 'Deepseek Cat Ledger',
         'panel.close': 'Close Deepseek Cat Ledger panel',
         'panel.today': 'Spent today',
-        'panel.month': 'This month',
-        'panel.noBudget': 'No monthly budget yet',
-        'panel.budget': 'Budget',
-        'panel.overBy': 'Over by',
+        'panel.month': 'Total spent this month',
         'auto.title': 'DeepSeek auto ledger',
         'auto.loading': 'Reading your DeepSeek balance…',
         'auto.balance': 'Account balance',
@@ -133,17 +162,6 @@ window.__ModuleLoader__.load({
         'form.notePlaceholder': 'Note (optional), e.g. milk tea',
         'form.add': 'Log it',
         'form.invalid': 'Enter an amount from 0.01 to 999999999.99 with at most two decimals.',
-        'budget.open': 'Set monthly budget',
-        'budget.edit': 'Edit monthly budget',
-        'budget.none': 'Not set',
-        'budget.label': 'Monthly budget',
-        'budget.placeholder': 'e.g. 1500',
-        'budget.save': 'Save',
-        'budget.cancel': 'Cancel',
-        'budget.invalid': 'Enter a valid budget with at most two decimals, or leave it blank / use 0 to clear it.',
-        'budget.saved': 'Budget saved. Naimao will keep an eye on it.',
-        'budget.cleared': 'Monthly budget cleared.',
-        'budget.clearHint': 'Leave blank or enter 0 to clear the monthly budget.',
         'manual.title': 'Log another expense (optional)',
         'manual.hint': 'Use this for everyday spending that is not DeepSeek usage.',
         'list.title': 'Today’s manual entries',
@@ -156,58 +174,12 @@ window.__ModuleLoader__.load({
       },
     };
 
-    // A pear-shaped Naimao redrawn from the reference the user supplied:
-    // a yellow pear body, wide black eyes with pale green rings, tiny smile,
-    // pointed ears, a tail nub and little paws.
-    const NAIMAO_ART = [
-      '<defs>',
-      '<radialGradient id="nm-pear-grad" cx=".42" cy=".25" r=".9"><stop offset="0" stop-color="#FFE879"/><stop offset=".55" stop-color="#FFD746"/><stop offset="1" stop-color="#ECB52A"/></radialGradient>',
-      '<linearGradient id="nm-foot-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE26C"/><stop offset="1" stop-color="#F2BA2D"/></linearGradient>',
-      '<radialGradient id="nm-belly-glow" cx=".5" cy=".45" r=".55"><stop offset="0" stop-color="#FFE15C" stop-opacity=".7"/><stop offset="1" stop-color="#FFE15C" stop-opacity="0"/></radialGradient>',
-      '<linearGradient id="nm-ear-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFDE59"/><stop offset="1" stop-color="#F4BC30"/></linearGradient>',
-      '</defs>',
-      '<ellipse cx="103" cy="175" rx="76" ry="8" fill="#4D3118" opacity=".16"/>',
-      '<g class="nm-tail">',
-      '<ellipse cx="31" cy="134" rx="18" ry="19" fill="#E9B229"/>',
-      '<ellipse cx="31" cy="130" rx="12" ry="11" fill="#FFE15E" opacity=".7"/>',
-      '</g>',
-      '<g class="nm-ear-left">',
-      '<path d="M64 63 C59 52 56 36 58 25 C59 20 63 18 67 21 C77 29 85 39 91 49 Z" fill="url(#nm-ear-grad)" stroke="#B77B20" stroke-width="1.6" stroke-linejoin="round"/>',
-      '<path d="M66 51 C64 43 63 35 65 29 C70 34 77 41 81 47 Z" fill="#F4B332"/>',
-      '</g>',
-      '<g class="nm-ear-right">',
-      '<path d="M116 46 C124 36 133 27 141 20 C145 17 149 19 150 24 C152 36 148 51 141 61 Z" fill="url(#nm-ear-grad)" stroke="#B77B20" stroke-width="1.6" stroke-linejoin="round"/>',
-      '<path d="M132 45 C137 39 142 33 145 29 C146 37 144 45 141 51 Z" fill="#F4B332"/>',
-      '</g>',
-      '<g class="nm-body">',
-      '<path d="M100 39 C79 39 66 53 59 71 C52 89 45 107 37 123 C26 142 36 157 66 163 C97 169 131 168 157 162 C180 157 187 143 176 123 C165 105 153 89 145 70 C137 51 122 39 100 39 Z" fill="url(#nm-pear-grad)" stroke="#BF8628" stroke-width="1.5"/>',
-      '<ellipse cx="103" cy="130" rx="51" ry="29" fill="url(#nm-belly-glow)"/>',
-      '<ellipse cx="89" cy="54" rx="24" ry="8" fill="#FFF4AA" opacity=".34" transform="rotate(-10 89 54)"/>',
-      '<ellipse cx="79" cy="164" rx="21" ry="9.5" fill="url(#nm-foot-grad)" stroke="#B77B20" stroke-width="1.4"/>',
-      '<path d="M69 167v7M79 168v7M89 167v7" stroke="#B77B20" stroke-width="2.1" stroke-linecap="round"/>',
-      '<ellipse cx="148" cy="162" rx="19" ry="9" fill="url(#nm-foot-grad)" stroke="#B77B20" stroke-width="1.4"/>',
-      '<path d="M140 165v7M149 166v7M158 165v7" stroke="#B77B20" stroke-width="2.1" stroke-linecap="round"/>',
-      '</g>',
-      '<g class="nm-face">',
-      '<circle cx="74" cy="78" r="14.5" fill="#DDE6A2" stroke="#B2B86A" stroke-width="1.4"/>',
-      '<circle cx="74" cy="78" r="11.5" fill="#C5D57B"/>',
-      '<circle cx="74" cy="78" r="6.3" fill="#1D211A"/>',
-      '<circle cx="71.4" cy="75.3" r="1.7" fill="#FFFFFF" opacity=".7"/>',
-      '<circle cx="132" cy="70" r="14" fill="#DDE6A2" stroke="#B2B86A" stroke-width="1.4"/>',
-      '<circle cx="132" cy="70" r="11" fill="#C5D57B"/>',
-      '<circle cx="132" cy="70" r="6.1" fill="#1D211A"/>',
-      '<circle cx="129.5" cy="67.4" r="1.7" fill="#FFFFFF" opacity=".7"/>',
-      '<path d="M95 100 Q104 107 119 98" fill="none" stroke="#8D671F" stroke-width="2.7" stroke-linecap="round"/>',
-      '<path d="M91 99 Q94 101 96 103M122 98 Q119 101 117 103" fill="none" stroke="#8D671F" stroke-width="1.8" stroke-linecap="round" opacity=".55"/>',
-      '</g>',
-    ].join('');
-
     const CSS = [
       '.nm-wallet-root{position:fixed;width:184px;height:190px;color:var(--dsw-alias-label-primary);font-family:inherit;z-index:40;user-select:none;-webkit-user-select:none}',
-      '.nm-pet-button{display:block;width:184px;height:166px;padding:0;margin:0;border:0;border-radius:36px;background:transparent;color:inherit;cursor:grab;touch-action:none;transform-origin:50% 92%;animation:nm-sway 4.6s ease-in-out infinite;outline:none}',
+      '.nm-pet-button{display:block;width:184px;height:166px;padding:0;margin:0;border:0;border-radius:36px;background:transparent;color:inherit;cursor:grab;touch-action:none;transform-origin:50% 92%;outline:none}',
       '.nm-pet-button:active{cursor:grabbing}',
       '.nm-pet-button:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}',
-      '.nm-pet-svg{display:block;width:184px;height:170px;margin-top:-2px;overflow:visible;pointer-events:none}',
+      '.nm-pet-img{display:block;width:184px;height:170px;margin-top:-2px;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}',
       '.nm-pet-wrap.nm-pulse-spend .nm-pet-button{animation:nm-spend .66s cubic-bezier(.36,.07,.19,.97) 2}',
       '.nm-pet-wrap.nm-pulse-remind .nm-pet-button{animation:nm-remind 1.25s ease-in-out 1}',
       '.nm-pet-wrap.nm-pulse-greet .nm-pet-button{animation:nm-greet .8s ease-in-out 1}',
@@ -220,25 +192,29 @@ window.__ModuleLoader__.load({
       '.nm-badge-dot{width:7px;height:7px;flex:0 0 auto;border-radius:50%;background:var(--dsw-alias-state-success-primary)}',
       '.nm-badge-label{color:var(--dsw-alias-label-secondary);font-size:11px}',
       '.nm-badge-value{font-weight:700;font-variant-numeric:tabular-nums}',
-      '.nm-spend-badge.nm-is-near .nm-badge-dot{background:var(--dsw-alias-state-warn-primary)}',
-      '.nm-spend-badge.nm-is-over{border-color:var(--dsw-alias-state-error-primary)}',
-      '.nm-spend-badge.nm-is-over .nm-badge-dot{background:var(--dsw-alias-state-error-primary)}',
-      '.nm-spend-badge.nm-is-over .nm-badge-value{color:var(--dsw-alias-state-error-primary)}',
-      '.nm-notice{position:absolute;bottom:160px;z-index:2;width:max-content;max-width:230px;padding:7px 11px;border:1px solid var(--dsw-alias-border-l1);border-radius:14px 14px 5px 14px;background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;text-align:left;box-shadow:0 6px 18px color-mix(in srgb,var(--dsw-alias-label-primary) 14%,transparent);pointer-events:none;animation:nm-pop .22s ease-out both}',
+      '.nm-notice{position:absolute;z-index:2;width:max-content;max-width:230px;padding:7px 11px;border:1px solid var(--dsw-alias-border-l1);border-radius:14px 14px 5px 14px;background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;text-align:left;box-shadow:0 6px 18px color-mix(in srgb,var(--dsw-alias-label-primary) 14%,transparent);pointer-events:none;animation:nm-pop .22s ease-out both}',
       '.nm-notice b{font-variant-numeric:tabular-nums;font-weight:700}',
-      '.nm-notice.nm-notice-over{border-color:var(--dsw-alias-state-error-primary)}',
+      '.nm-notice.nm-notice-deduct,.nm-notice.nm-notice-recharge{display:flex;align-items:center;gap:8px;max-width:260px;padding:8px 12px;border-radius:16px 16px 6px 16px}',
+      '.nm-notice.nm-notice-deduct{border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 55%,var(--dsw-alias-border-l1))}',
+      '.nm-notice.nm-notice-recharge{border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 55%,var(--dsw-alias-border-l1))}',
+      '.nm-notice-coin{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:26px;height:26px;border-radius:50%;font-size:14px;font-weight:800;line-height:1;color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 14%,transparent)}',
+      '.nm-notice-recharge .nm-notice-coin{color:var(--dsw-alias-state-success-primary);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 14%,transparent)}',
+      '.nm-notice-main{display:flex;flex-direction:column;gap:1px;min-width:0}',
+      '.nm-notice-kicker{color:var(--dsw-alias-label-secondary);font-size:10.5px;line-height:14px;letter-spacing:.01em}',
+      '.nm-notice-line{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}',
+      '.nm-notice-amount{font-size:14px;font-weight:750;line-height:18px;font-variant-numeric:tabular-nums}',
+      '.nm-notice-sub{color:var(--dsw-alias-label-secondary);font-size:10.5px;line-height:14px;white-space:normal;overflow-wrap:anywhere}',
       '.nm-panel{position:absolute;box-sizing:border-box;padding:14px;border:1px solid var(--dsw-alias-border-l1);border-radius:18px;background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);box-shadow:0 18px 48px color-mix(in srgb,var(--dsw-alias-label-primary) 20%,transparent);overflow-y:auto;overscroll-behavior:contain;user-select:text;-webkit-user-select:text;cursor:default;animation:nm-panel-in .16s ease-out both;outline:none}',
       '.nm-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:11px}',
       '.nm-panel-kicker{color:var(--dsw-alias-label-secondary);font-size:10.5px;line-height:15px;letter-spacing:.02em}',
       '.nm-panel-title{font-size:17px;font-weight:700;line-height:23px}',
       '.nm-icon-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:20px;line-height:1;cursor:pointer}',
       '.nm-icon-btn:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}',
-      '.nm-icon-btn:focus-visible,.nm-primary:focus-visible,.nm-secondary:focus-visible,.nm-quick:focus-visible,.nm-linkbtn:focus-visible,.nm-delete:focus-visible,.nm-refresh-btn:focus-visible,.nm-manual-summary:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}',
+      '.nm-icon-btn:focus-visible,.nm-primary:focus-visible,.nm-quick:focus-visible,.nm-delete:focus-visible,.nm-refresh-btn:focus-visible,.nm-manual-summary:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}',
       '.nm-total-card{padding:11px 12px;margin-bottom:7px;border:1px solid var(--dsw-alias-border-l1);border-radius:13px;background:var(--dsw-alias-bg-layer-1)}',
       '.nm-total-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}',
       '.nm-total-label{color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px}',
       '.nm-total-value{margin:1px 0 3px;font-size:28px;font-weight:750;line-height:35px;letter-spacing:-.025em;font-variant-numeric:tabular-nums}',
-      '.nm-total-card.nm-is-over .nm-total-value{color:var(--dsw-alias-state-error-primary)}',
       '.nm-refresh-btn{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;margin-top:2px;padding:4px 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:10.5px;line-height:16px;cursor:pointer;white-space:nowrap}',
       '.nm-refresh-btn:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}',
       '.nm-refresh-btn .nm-refresh-icon{display:inline-block;font-size:14px;line-height:1}',
@@ -252,26 +228,13 @@ window.__ModuleLoader__.load({
       '.nm-status-dot.nm-sync-failed,.nm-status-dot.nm-sync-unsupported{background:var(--dsw-alias-state-error-primary)}',
       '.nm-auto-meta{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);font-size:10.5px;line-height:15px}',
       '.nm-auto-meta b{color:var(--dsw-alias-label-primary);font-weight:600;font-variant-numeric:tabular-nums}',
+      '.nm-month-total{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);font-size:11px;line-height:18px}',
+      '.nm-month-total b{color:var(--dsw-alias-label-primary);font-size:18px;font-weight:750;line-height:24px;font-variant-numeric:tabular-nums}',
       '.nm-estimate{margin:0 2px 10px;color:var(--dsw-alias-label-secondary);font-size:10px;line-height:15px;opacity:.92}',
-      '.nm-budget-row{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--dsw-alias-label-secondary);font-size:10.5px;line-height:17px}',
-      '.nm-budget-row span,.nm-budget-row b{white-space:nowrap}',
-      '.nm-budget-row b{color:var(--dsw-alias-label-primary);font-weight:600;font-variant-numeric:tabular-nums}',
-      '.nm-budget-row.nm-budget-over b{color:var(--dsw-alias-state-error-primary)}',
-      '.nm-progress{height:5px;margin-top:7px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);overflow:hidden}',
-      '.nm-progress-fill{height:100%;border-radius:inherit;background:var(--dsw-alias-state-success-primary);transition:width .25s ease}',
-      '.nm-progress-fill.nm-is-near{background:var(--dsw-alias-state-warn-primary)}',
-      '.nm-progress-fill.nm-is-over{background:var(--dsw-alias-state-error-primary)}',
-      '.nm-budget-area{margin:0 0 10px;padding-top:10px;border-top:1px solid var(--dsw-alias-border-l1)}',
-      '.nm-linkbtn{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;padding:0;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;line-height:18px;text-align:left;cursor:pointer}',
-      '.nm-linkbtn b{color:var(--dsw-alias-label-primary);font-weight:600;font-variant-numeric:tabular-nums}',
-      '.nm-linkbtn:hover b{color:var(--dsw-alias-brand-primary)}',
-      '.nm-budget-edit-row{display:flex;align-items:center;gap:7px;margin-top:8px}',
-      '.nm-budget-edit-row .nm-input{flex:1 1 0;width:auto}',
       '.nm-field-label{display:block;margin:0 0 5px;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px}',
       '.nm-input{display:block;box-sizing:border-box;width:100%;min-width:0;padding:7px 9px;border:1px solid var(--dsw-alias-border-l1);border-radius:9px;outline:none;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:18px}',
       '.nm-input:focus{border-color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 2px color-mix(in srgb,var(--dsw-alias-brand-primary) 18%,transparent)}',
       '.nm-error{margin:6px 0 0;color:var(--dsw-alias-state-error-primary);font-size:11px;line-height:16px}',
-      '.nm-field-hint{margin:6px 0 0;color:var(--dsw-alias-label-secondary);font-size:10.5px;line-height:15px}',
       '.nm-manual{margin:0;border-top:1px solid var(--dsw-alias-border-l1);padding-top:10px}',
       '.nm-manual-summary{display:flex;align-items:center;gap:5px;list-style:none;cursor:pointer;border-radius:6px;color:var(--dsw-alias-label-secondary);font-size:11.5px;line-height:19px;outline:none}',
       '.nm-manual-summary::-webkit-details-marker{display:none}',
@@ -290,8 +253,6 @@ window.__ModuleLoader__.load({
       '.nm-amount-input::placeholder,.nm-input::placeholder{color:var(--dsw-alias-label-secondary);opacity:.72}',
       '.nm-primary{flex:0 0 auto;white-space:nowrap;padding:8px 13px;border:0;border-radius:10px;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);font:inherit;font-size:12.5px;font-weight:650;line-height:20px;cursor:pointer}',
       '.nm-primary:hover{filter:brightness(1.06)}',
-      '.nm-secondary{flex:0 0 auto;white-space:nowrap;padding:7px 11px;border:1px solid var(--dsw-alias-border-l1);border-radius:9px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:18px;cursor:pointer}',
-      '.nm-secondary:hover{border-color:var(--dsw-alias-border-l2)}',
       '.nm-quick-row{display:flex;gap:6px;margin:7px 0}',
       '.nm-quick{padding:3px 9px;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;line-height:17px;cursor:pointer}',
       '.nm-quick:hover{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary)}',
@@ -319,7 +280,7 @@ window.__ModuleLoader__.load({
       '@keyframes nm-spin{to{transform:rotate(360deg)}}',
       '@keyframes nm-pop{from{opacity:0;transform:translateY(5px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}',
       '@keyframes nm-panel-in{from{opacity:0;transform:translateY(4px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}',
-      '@media (prefers-reduced-motion:reduce){.nm-pet-button,.nm-pet-wrap.nm-pulse-spend .nm-pet-button,.nm-pet-wrap.nm-pulse-remind .nm-pet-button,.nm-pet-wrap.nm-pulse-greet .nm-pet-button,.nm-tail,.nm-ear-left,.nm-ear-right,.nm-notice,.nm-panel,.nm-status-dot.nm-sync-checking,.nm-refresh-icon{animation:none!important}.nm-progress-fill,.nm-chevron{transition:none}}',
+      '@media (prefers-reduced-motion:reduce){.nm-pet-button,.nm-pet-wrap.nm-pulse-spend .nm-pet-button,.nm-pet-wrap.nm-pulse-remind .nm-pet-button,.nm-pet-wrap.nm-pulse-greet .nm-pet-button,.nm-tail,.nm-ear-left,.nm-ear-right,.nm-notice,.nm-panel,.nm-status-dot.nm-sync-checking,.nm-refresh-icon{animation:none!important}.nm-chevron{transition:none}}',
     ].join('');
 
     function pad2(n) {
@@ -329,6 +290,36 @@ window.__ModuleLoader__.load({
     function dayKey(date) {
       const d = date || new Date();
       return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    }
+
+    function expressionAssetUrl(file) {
+      return PET_ASSET_BASE + '/' + file + '?v=' + CLIENT_VERSION;
+    }
+
+    function prefersReducedMotion() {
+      return typeof window !== 'undefined'
+        && typeof window.matchMedia === 'function'
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    function pickRandom(list) {
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function sampleDailyExpression(micros) {
+      const spentMicros = Number(micros) || 0;
+      const roll = Math.random();
+      if (spentMicros < 5000000) return roll < 0.6 ? 'happy' : null;
+      if (spentMicros <= 10000000) {
+        if (roll < 0.3) return 'happy';
+        if (roll < 0.6) return 'tired';
+        return null;
+      }
+      if (roll < 0.2) return 'happy';
+      if (roll < 0.6) return 'tired';
+      if (roll < 0.7) return 'shock';
+      if (roll < 0.8) return 'angry';
+      return null;
     }
 
     // FINANCE_HELPERS_START
@@ -388,20 +379,32 @@ window.__ModuleLoader__.load({
     }
 
     function summarizeWallets(normalWallets, bonusWallets) {
-      const all = [].concat(Array.isArray(normalWallets) ? normalWallets : [], Array.isArray(bonusWallets) ? bonusWallets : []);
-      if (all.length === 0) return { currency: 'CNY', micros: 0 };
+      const normal = Array.isArray(normalWallets) ? normalWallets : [];
+      const bonus = Array.isArray(bonusWallets) ? bonusWallets : [];
+      const all = normal.concat(bonus);
+      if (all.length === 0) return { currency: 'CNY', micros: 0, normalMicros: 0 };
       const currency = all.some(function (w) { return w && w.currency === 'CNY'; }) ? 'CNY'
         : all.some(function (w) { return w && w.currency === 'USD'; }) ? 'USD' : null;
       if (!currency) return null;
-      let total = 0;
-      for (let i = 0; i < all.length; i += 1) {
-        const wallet = all[i];
+      let normalTotal = 0;
+      let bonusTotal = 0;
+      for (let i = 0; i < normal.length; i += 1) {
+        const wallet = normal[i];
         if (!wallet || wallet.currency !== currency) continue;
         const micros = parseDecimalToMicros(wallet.balance);
-        if (micros === null || micros < 0 || total + micros > Number.MAX_SAFE_INTEGER) return null;
-        total += micros;
+        if (micros === null || micros < 0 || normalTotal + micros > Number.MAX_SAFE_INTEGER) return null;
+        normalTotal += micros;
       }
-      return { currency: currency, micros: total };
+      for (let i = 0; i < bonus.length; i += 1) {
+        const wallet = bonus[i];
+        if (!wallet || wallet.currency !== currency) continue;
+        const micros = parseDecimalToMicros(wallet.balance);
+        if (micros === null || micros < 0 || bonusTotal + micros > Number.MAX_SAFE_INTEGER) return null;
+        bonusTotal += micros;
+      }
+      const total = normalTotal + bonusTotal;
+      if (!Number.isSafeInteger(total)) return null;
+      return { currency: currency, micros: total, normalMicros: normalTotal };
     }
 
     function pruneDays(input) {
@@ -452,12 +455,13 @@ window.__ModuleLoader__.load({
     }
 
     function normalizeAuto(raw) {
-      const base = { accountKey: null, currency: 'CNY', lastMicros: null, days: {}, lastCheckedAt: null, lastSpendAt: null, lastDeltaMicros: 0 };
+      const base = { accountKey: null, currency: 'CNY', lastMicros: null, lastNormalMicros: null, days: {}, lastCheckedAt: null, lastSpendAt: null, lastDeltaMicros: 0 };
       if (!raw || typeof raw !== 'object') return base;
       return {
         accountKey: typeof raw.accountKey === 'string' && raw.accountKey ? raw.accountKey.slice(0, 220) : null,
         currency: raw.currency === 'USD' ? 'USD' : 'CNY',
         lastMicros: Number.isSafeInteger(raw.lastMicros) && raw.lastMicros >= 0 ? raw.lastMicros : null,
+        lastNormalMicros: Number.isSafeInteger(raw.lastNormalMicros) && raw.lastNormalMicros >= 0 ? raw.lastNormalMicros : null,
         days: pruneDays(raw.days),
         lastCheckedAt: Number.isFinite(raw.lastCheckedAt) ? raw.lastCheckedAt : null,
         lastSpendAt: Number.isFinite(raw.lastSpendAt) ? raw.lastSpendAt : null,
@@ -470,7 +474,6 @@ window.__ModuleLoader__.load({
       const entries = source.manualEntries !== undefined ? source.manualEntries : source.entries;
       return {
         version: 2,
-        budgetCents: Number.isSafeInteger(source.budgetCents) && source.budgetCents >= 0 && source.budgetCents <= 99999999999 ? source.budgetCents : 0,
         manualEntries: sanitizeEntries(entries),
         auto: normalizeAuto(source.auto),
       };
@@ -486,13 +489,63 @@ window.__ModuleLoader__.load({
       return normalizeWallet(null);
     }
 
-    function clampPosition(x, y) {
-      const vw = window.innerWidth || 1280;
-      const vh = window.innerHeight || 800;
+    function clampPositionFor(x, y, vw, vh) {
       return {
         x: Math.round(Math.max(8, Math.min(Number(x) || 0, Math.max(8, vw - ROOT_WIDTH - 8)))),
         y: Math.round(Math.max(62, Math.min(Number(y) || 62, Math.max(62, vh - ROOT_HEIGHT - 8)))),
       };
+    }
+
+    function clampPosition(x, y) {
+      const vw = window.innerWidth || 1280;
+      const vh = window.innerHeight || 800;
+      return clampPositionFor(x, y, vw, vh);
+    }
+
+    function anchorPosition(current, previous, next) {
+      const oldW = previous && previous.w ? previous.w : (window.innerWidth || 1280);
+      const oldH = previous && previous.h ? previous.h : (window.innerHeight || 800);
+      const nextW = next && next.w ? next.w : (window.innerWidth || 1280);
+      const nextH = next && next.h ? next.h : (window.innerHeight || 800);
+      const oldRight = oldW - (current.x + ROOT_WIDTH);
+      const oldBottom = oldH - (current.y + ROOT_HEIGHT);
+      const anchorLeft = current.x <= oldRight;
+      const anchorTop = current.y <= oldBottom;
+      const nextX = anchorLeft ? current.x : nextW - ROOT_WIDTH - oldRight;
+      const nextY = anchorTop ? current.y : nextH - ROOT_HEIGHT - oldBottom;
+      return clampPositionFor(nextX, nextY, nextW, nextH);
+    }
+
+    function noticePlacement(pos, viewport, special) {
+      const gap = 8;
+      const width = special ? 260 : 230;
+      const height = special ? 68 : 40;
+      const leftSpace = pos.x;
+      const rightSpace = viewport.w - (pos.x + ROOT_WIDTH);
+      const aboveSpace = pos.y;
+      const belowSpace = viewport.h - (pos.y + ROOT_HEIGHT);
+      const edgeAlign = pos.x > viewport.w / 2 ? { right: '0px' } : { left: '0px' };
+      if (aboveSpace >= height + gap) {
+        return Object.assign({ bottom: (ROOT_HEIGHT + gap) + 'px' }, edgeAlign);
+      }
+      if (leftSpace >= width + gap || rightSpace >= width + gap) {
+        return leftSpace >= rightSpace
+          ? { right: (ROOT_WIDTH + gap) + 'px', top: '0px' }
+          : { left: (ROOT_WIDTH + gap) + 'px', top: '0px' };
+      }
+      if (belowSpace >= height + gap) {
+        return Object.assign({ top: (ROOT_HEIGHT + gap) + 'px' }, edgeAlign);
+      }
+      if (leftSpace >= 120 || rightSpace >= 120) {
+        const onLeft = leftSpace >= rightSpace;
+        const available = onLeft ? leftSpace : rightSpace;
+        return onLeft
+          ? { right: (ROOT_WIDTH + gap) + 'px', top: '0px', maxWidth: Math.max(120, available - gap) + 'px' }
+          : { left: (ROOT_WIDTH + gap) + 'px', top: '0px', maxWidth: Math.max(120, available - gap) + 'px' };
+      }
+      return aboveSpace >= belowSpace
+        ? Object.assign({ bottom: (ROOT_HEIGHT + gap) + 'px' }, edgeAlign)
+        : Object.assign({ top: (ROOT_HEIGHT + gap) + 'px' }, edgeAlign);
     }
 
     function defaultPosition() {
@@ -538,7 +591,7 @@ window.__ModuleLoader__.load({
       return ctx.locale.bind(NS);
     }
 
-    function NaimaoWallet() {
+    function SiameseWallet() {
       const t = useLocale();
       const localeSnapshot = ctx.locale.getSnapshot();
       const lang = String(localeSnapshot.active || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
@@ -549,21 +602,31 @@ window.__ModuleLoader__.load({
         return { w: window.innerWidth || 1280, h: window.innerHeight || 800 };
       });
       const [open, setOpen] = useState(false);
-      const [budgetOpen, setBudgetOpen] = useState(false);
       const [amount, setAmount] = useState('');
       const [note, setNote] = useState('');
-      const [budgetInput, setBudgetInput] = useState('');
       const [formError, setFormError] = useState('');
-      const [budgetError, setBudgetError] = useState('');
       const [pulse, setPulse] = useState(null);
       const [notice, setNotice] = useState(null);
       const [sync, setSync] = useState({ status: 'idle', checkedAt: null });
+      const [petAnim, setPetAnim] = useState(null);
+      const [idleFile, setIdleFile] = useState(function () {
+        return pickRandom(EXPRESSION_SETS.cute);
+      });
       const rootRef = useRef(null);
       const panelRef = useRef(null);
       const dragRef = useRef(null);
       const suppressClickRef = useRef(false);
       const pulseTimerRef = useRef(null);
       const noticeTimerRef = useRef(null);
+      const animTimerRef = useRef(null);
+      const rechargeTimerRef = useRef(null);
+      const rechargeProcessingRef = useRef(false);
+      const activeAnimRef = useRef(null);
+      const noticeRef = useRef(null);
+      const preloadRef = useRef([]);
+      const idleFileRef = useRef(idleFile);
+      const viewportRef = useRef(viewport);
+      const lastLowBalanceReminderRef = useRef(0);
       const amountRef = useRef(null);
       const petButtonRef = useRef(null);
       const badgeButtonRef = useRef(null);
@@ -571,6 +634,9 @@ window.__ModuleLoader__.load({
       const restoreFocusRef = useRef(false);
       const walletRef = useRef(wallet);
       walletRef.current = wallet;
+      noticeRef.current = notice;
+      idleFileRef.current = idleFile;
+      viewportRef.current = viewport;
       const lastSyncAttemptRef = useRef(0);
       const mountedRef = useRef(true);
 
@@ -597,12 +663,8 @@ window.__ModuleLoader__.load({
       }, [wallet.auto.days, month]);
       const todayMicros = autoTodayMicros + manualTodayCents * 10000;
       const monthMicros = autoMonthMicros + manualMonthCents * 10000;
-      const budget = wallet.budgetCents;
-      const budgetMicros = budget * 10000;
-      const ratio = budgetMicros > 0 ? monthMicros / budgetMicros : 0;
-      const isOver = budget > 0 && monthMicros > budgetMicros;
-      const isNear = budget > 0 && !isOver && ratio >= 0.8;
       const autoHasData = wallet.auto.lastMicros !== null;
+      const reducedMotion = prefersReducedMotion();
 
       useEffect(function () {
         try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(wallet)); } catch (_) {}
@@ -619,11 +681,20 @@ window.__ModuleLoader__.load({
 
       useEffect(function () {
         function onResize() {
-          setViewport({ w: window.innerWidth || 1280, h: window.innerHeight || 800 });
-          setPos(function (current) { return clampPosition(current.x, current.y); });
+          const next = { w: window.innerWidth || 1280, h: window.innerHeight || 800 };
+          const previous = viewportRef.current;
+          viewportRef.current = next;
+          setViewport(next);
+          setPos(function (current) { return anchorPosition(current, previous, next); });
         }
         window.addEventListener('resize', onResize);
-        return function () { window.removeEventListener('resize', onResize); };
+        document.addEventListener('fullscreenchange', onResize);
+        document.addEventListener('webkitfullscreenchange', onResize);
+        return function () {
+          window.removeEventListener('resize', onResize);
+          document.removeEventListener('fullscreenchange', onResize);
+          document.removeEventListener('webkitfullscreenchange', onResize);
+        };
       }, []);
 
       useEffect(function () {
@@ -666,6 +737,24 @@ window.__ModuleLoader__.load({
           mountedRef.current = false;
           if (pulseTimerRef.current) window.clearTimeout(pulseTimerRef.current);
           if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+          if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
+          if (rechargeTimerRef.current) window.clearTimeout(rechargeTimerRef.current);
+          rechargeProcessingRef.current = false;
+          activeAnimRef.current = null;
+        };
+      }, []);
+
+      useEffect(function () {
+        const files = prefersReducedMotion() ? PET_STATIC_IDLE_FILES : PET_PRELOAD_FILES;
+        const images = files.map(function (file) {
+          const image = new Image();
+          image.src = expressionAssetUrl(file);
+          return image;
+        });
+        preloadRef.current = images;
+        return function () {
+          images.forEach(function (image) { image.src = ''; });
+          preloadRef.current = [];
         };
       }, []);
 
@@ -675,11 +764,73 @@ window.__ModuleLoader__.load({
         pulseTimerRef.current = window.setTimeout(function () { setPulse(null); }, duration || 1300);
       }, []);
 
-      const showNotice = useCallback(function (kind, extra) {
-        setNotice({ kind: kind, cents: extra || 0, id: Date.now() });
+      const showNotice = useCallback(function (kind, extra, duration, variant) {
+        setNotice({ kind: kind, cents: extra || 0, id: Date.now(), variant: variant || null });
         if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
-        noticeTimerRef.current = window.setTimeout(function () { setNotice(null); }, 3600);
+        noticeTimerRef.current = window.setTimeout(function () { setNotice(null); }, duration || 3600);
       }, []);
+
+      const chooseIdle = useCallback(function () {
+        const variants = EXPRESSION_SETS.cute;
+        if (!variants || variants.length === 0) return;
+        const currentIdle = idleFileRef.current;
+        const choices = variants.filter(function (file) { return file !== currentIdle; });
+        const next = pickRandom(choices.length > 0 ? choices : variants);
+        idleFileRef.current = next;
+        setIdleFile(next);
+      }, []);
+
+      const playExpression = useCallback(function (category, duration, priority) {
+        if (prefersReducedMotion()) return false;
+        const variants = EXPRESSION_SETS[category];
+        if (!variants || variants.length === 0) return false;
+        const level = priority || 0;
+        const current = activeAnimRef.current;
+        if (current && current.priority > level) return false;
+        const file = pickRandom(variants);
+        const ms = duration || EXPRESSION_MS[category] || 1200;
+        if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
+        const token = { priority: level, file: file };
+        activeAnimRef.current = token;
+        setPetAnim({
+          file: file,
+          key: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+        });
+        animTimerRef.current = window.setTimeout(function () {
+          if (activeAnimRef.current !== token) return;
+          activeAnimRef.current = null;
+          chooseIdle();
+          setPetAnim(null);
+        }, ms);
+        return true;
+      }, [chooseIdle]);
+
+      const canShowPet = useCallback(function () {
+        if (document.hidden || document.visibilityState !== 'visible') return false;
+        if (typeof document.hasFocus === 'function' && !document.hasFocus()) return false;
+        const root = rootRef.current;
+        if (!root || !root.isConnected) return false;
+        const rect = root.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return false;
+        const vw = window.innerWidth || 1280;
+        const vh = window.innerHeight || 800;
+        return rect.bottom > 0 && rect.right > 0 && rect.top < vh && rect.left < vw;
+      }, []);
+
+      const flushRechargeQueue = useCallback(function flush() {
+        if (rechargeProcessingRef.current) return;
+        if (!pendingRecharges.length) return;
+        if (!canShowPet()) return;
+        const amount = pendingRecharges.shift();
+        rechargeProcessingRef.current = true;
+        showNotice('recharge', amount);
+        playExpression('happy', 3000, 3);
+        rechargeTimerRef.current = window.setTimeout(function () {
+          rechargeProcessingRef.current = false;
+          rechargeTimerRef.current = null;
+          flush();
+        }, 3600);
+      }, [canShowPet, playExpression, showNotice]);
 
       const refreshBalance = useCallback(async function (manual) {
         const now = Date.now();
@@ -729,20 +880,23 @@ window.__ModuleLoader__.load({
           const accountChanged = !!(observedKey && prevAuto.accountKey && observedKey !== prevAuto.accountKey);
           const hadBaseline = !accountChanged && prevAuto.lastMicros !== null && prevAuto.currency === walletSummary.currency;
           let spentMicros = 0;
+          let rechargeMicros = 0;
           const days = Object.assign({}, prevAuto.days);
           if (hadBaseline && walletSummary.micros < prevAuto.lastMicros) {
             spentMicros = prevAuto.lastMicros - walletSummary.micros;
             const spentDay = dayKey(new Date(now));
             days[spentDay] = (days[spentDay] || 0) + spentMicros;
+          } else if (hadBaseline && prevAuto.lastNormalMicros !== null && walletSummary.normalMicros > prevAuto.lastNormalMicros) {
+            rechargeMicros = walletSummary.normalMicros - prevAuto.lastNormalMicros;
           }
           const nextWallet = {
             version: 2,
-            budgetCents: prevWallet.budgetCents,
             manualEntries: prevWallet.manualEntries,
             auto: {
               accountKey: observedKey || prevAuto.accountKey,
               currency: walletSummary.currency,
               lastMicros: walletSummary.micros,
+              lastNormalMicros: walletSummary.normalMicros,
               days: pruneDays(days),
               lastCheckedAt: now,
               lastSpendAt: spentMicros > 0 ? now : prevAuto.lastSpendAt,
@@ -754,8 +908,11 @@ window.__ModuleLoader__.load({
           setWallet(nextWallet);
           setSync({ status: 'ready', checkedAt: now });
           if (spentMicros > 0) {
-            showPulse('spend', 1400);
-            showNotice('autoSpend', spentMicros);
+            showNotice('autoSpend', spentMicros, undefined, pickRandom(DEDUCT_PHRASE_KEYS));
+            playExpression(Math.random() < 0.5 ? 'shock' : 'angry', 3000, 2);
+          } else if (rechargeMicros > 0) {
+            pendingRecharges.push(rechargeMicros);
+            flushRechargeQueue();
           } else if (manual) {
             showPulse('greet', 850);
             showNotice(hadBaseline ? 'autoUpToDate' : 'autoReady', 0);
@@ -766,7 +923,7 @@ window.__ModuleLoader__.load({
             if (manual) showNotice('autoFailed', 0);
           }
         }
-      }, [showPulse, showNotice]);
+      }, [showPulse, showNotice, playExpression, flushRechargeQueue]);
 
       useEffect(function () {
         refreshBalance(false);
@@ -785,14 +942,70 @@ window.__ModuleLoader__.load({
       }, [refreshBalance]);
 
       useEffect(function () {
+        function onActive() { flushRechargeQueue(); }
+        document.addEventListener('visibilitychange', onActive);
+        window.addEventListener('focus', onActive);
+        const timer = window.setInterval(onActive, 1000);
+        onActive();
+        return function () {
+          document.removeEventListener('visibilitychange', onActive);
+          window.removeEventListener('focus', onActive);
+          window.clearInterval(timer);
+        };
+      }, [flushRechargeQueue]);
+
+      useEffect(function () {
         const timer = window.setInterval(function () {
           if (document.hidden) return;
+          const currentWallet = walletRef.current;
+          if (currentWallet.auto.lastMicros !== null && currentWallet.auto.lastMicros < LOW_BALANCE_MICROS) return;
+          if (activeAnimRef.current) return;
+          const currentNotice = noticeRef.current;
+          if (currentNotice && (currentNotice.kind === 'autoSpend' || currentNotice.kind === 'recharge')) return;
           if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
           showPulse('remind', 1250);
           showNotice('remind', 0);
         }, REMIND_EVERY_MS);
         return function () { window.clearInterval(timer); };
       }, [showPulse, showNotice]);
+
+      useEffect(function () {
+        const balance = wallet.auto.lastMicros;
+        if (balance === null || balance >= LOW_BALANCE_MICROS) {
+          lastLowBalanceReminderRef.current = 0;
+          return undefined;
+        }
+        function remindLowBalance() {
+          if (document.hidden) return;
+          const currentBalance = walletRef.current.auto.lastMicros;
+          if (currentBalance === null || currentBalance >= LOW_BALANCE_MICROS) return;
+          const now = Date.now();
+          if (lastLowBalanceReminderRef.current && now - lastLowBalanceReminderRef.current < LOW_BALANCE_REMIND_MS - 1000) return;
+          lastLowBalanceReminderRef.current = now;
+          playExpression('shock', LOW_BALANCE_ANIM_MS, 2);
+          showNotice('lowBalance', 0, LOW_BALANCE_ANIM_MS, pickRandom(LOW_BALANCE_PHRASE_KEYS));
+        }
+        remindLowBalance();
+        const timer = window.setInterval(remindLowBalance, LOW_BALANCE_REMIND_MS);
+        return function () { window.clearInterval(timer); };
+      }, [wallet.auto.lastMicros, playExpression, showNotice]);
+
+      useEffect(function () {
+        const timer = window.setInterval(function () {
+          if (document.hidden) return;
+          if (activeAnimRef.current) return;
+          const currentWallet = walletRef.current;
+          const spent = currentWallet.auto.days[dayKey(new Date())] || 0;
+          if (prefersReducedMotion()) {
+            chooseIdle();
+            return;
+          }
+          const category = sampleDailyExpression(spent);
+          if (category) playExpression(category, 0, 1);
+          else chooseIdle();
+        }, DAILY_EXPRESSION_CHECK_MS);
+        return function () { window.clearInterval(timer); };
+      }, [playExpression, chooseIdle]);
 
       const openPanel = useCallback(function () {
         if (open) {
@@ -864,7 +1077,6 @@ window.__ModuleLoader__.load({
         setNowTick(now);
         restoreFocusRef.current = true;
         setOpen(false);
-        setBudgetOpen(false);
         showPulse('spend', 1400);
         showNotice('spend', cents);
       }, [amount, note, t, showPulse, showNotice]);
@@ -877,30 +1089,6 @@ window.__ModuleLoader__.load({
         walletRef.current = next;
         setWallet(next);
       }, []);
-
-      const openBudgetEditor = useCallback(function () {
-        setBudgetInput(budget > 0 ? centsForInput(budget) : '');
-        setBudgetError('');
-        setBudgetOpen(true);
-      }, [budget]);
-
-      const submitBudget = useCallback(function (event) {
-        event.preventDefault();
-        const raw = budgetInput.trim();
-        const cents = raw === '' ? 0 : parseMoney(raw, true);
-        if (cents === null) {
-          setBudgetError(t('budget.invalid'));
-          return;
-        }
-        const current = walletRef.current;
-        const next = Object.assign({}, current, { budgetCents: cents });
-        walletRef.current = next;
-        setWallet(next);
-        setBudgetError('');
-        setBudgetOpen(false);
-        showPulse('greet', 850);
-        showNotice(cents === 0 ? 'budgetCleared' : 'budget', 0);
-      }, [budgetInput, t, showPulse, showNotice]);
 
       const chooseQuick = useCallback(function (cents) {
         setAmount(centsForInput(cents));
@@ -916,39 +1104,30 @@ window.__ModuleLoader__.load({
 
       const noticeFor = function () {
         if (!notice) return null;
-        if (notice.kind === 'spend') {
-          if (isOver) return { text: t('notice.spendOver') + ' ' + microsMoney(monthMicros - budgetMicros), over: true };
-          if (isNear) return { text: t('notice.spendNear') + ' ' + microsMoney(monthMicros), over: false };
-          return { text: t('notice.spend') + ' ' + money(notice.cents), over: false };
+        if (notice.kind === 'spend') return { text: t('notice.spend') + ' ' + money(notice.cents) };
+        if (notice.kind === 'autoSpend') return { text: t('notice.dsSpend') + ' ' + microsMoney(notice.cents) };
+        if (notice.kind === 'lowBalance') {
+          const balance = wallet.auto.lastMicros;
+          return { text: t('notice.lowBalanceBefore') + ' ' + (balance === null ? '--' : microsMoney(balance)) + t(notice.variant || LOW_BALANCE_PHRASE_KEYS[0]) };
         }
-        if (notice.kind === 'autoSpend') {
-          let text = t('notice.dsSpend') + ' ' + microsMoney(notice.cents);
-          if (isOver) text += ' · ' + t('notice.overShort') + ' ' + microsMoney(monthMicros - budgetMicros);
-          else if (isNear) text += ' · ' + t('notice.nearShort');
-          return { text: text, over: isOver };
-        }
-        if (notice.kind === 'autoReady') return { text: t('notice.autoReady'), over: false };
-        if (notice.kind === 'autoUpToDate') return { text: t('notice.autoUpToDate'), over: false };
-        if (notice.kind === 'autoSignedOut') return { text: t('notice.autoSignedOut'), over: false };
-        if (notice.kind === 'autoFailed') return { text: t('notice.autoFailed'), over: false };
-        if (notice.kind === 'autoUnsupported') return { text: t('notice.autoUnsupported'), over: false };
-        if (notice.kind === 'budget') {
-          if (isOver) return { text: t('notice.over') + ' ' + microsMoney(monthMicros - budgetMicros), over: true };
-          if (isNear) return { text: t('notice.near') + ' ' + microsMoney(monthMicros), over: false };
-          return { text: t('budget.saved'), over: false };
-        }
-        if (notice.kind === 'budgetCleared') return { text: t('budget.cleared'), over: false };
-        if (isOver) return { text: t('notice.over') + ' ' + microsMoney(monthMicros - budgetMicros), over: true };
-        if (isNear) return { text: t('notice.near') + ' ' + microsMoney(monthMicros), over: false };
-        if (autoTodayMicros > 0) return { text: t('notice.dsToday') + ' ' + microsMoney(autoTodayMicros), over: false };
-        if (todayMicros > 0) return { text: t('notice.today') + ' ' + microsMoney(todayMicros), over: false };
-        if (autoHasData || sync.status === 'ready') return { text: t('notice.dsEmpty'), over: false };
-        if (sync.status === 'signed-out') return { text: t('notice.autoSignedOut'), over: false };
-        if (sync.status === 'failed') return { text: t('notice.autoFailed'), over: false };
-        if (sync.status === 'unsupported') return { text: t('notice.autoUnsupported'), over: false };
-        return { text: t('notice.empty'), over: false };
+        if (notice.kind === 'recharge') return { text: t('notice.recharge') + ' ' + microsMoney(notice.cents) };
+        if (notice.kind === 'autoReady') return { text: t('notice.autoReady') };
+        if (notice.kind === 'autoUpToDate') return { text: t('notice.autoUpToDate') };
+        if (notice.kind === 'autoSignedOut') return { text: t('notice.autoSignedOut') };
+        if (notice.kind === 'autoFailed') return { text: t('notice.autoFailed') };
+        if (notice.kind === 'autoUnsupported') return { text: t('notice.autoUnsupported') };
+        if (autoTodayMicros > 0) return { text: t('notice.dsToday') + ' ' + microsMoney(autoTodayMicros) };
+        if (todayMicros > 0) return { text: t('notice.today') + ' ' + microsMoney(todayMicros) };
+        if (autoHasData || sync.status === 'ready') return { text: t('notice.dsEmpty') };
+        if (sync.status === 'signed-out') return { text: t('notice.autoSignedOut') };
+        if (sync.status === 'failed') return { text: t('notice.autoFailed') };
+        if (sync.status === 'unsupported') return { text: t('notice.autoUnsupported') };
+        return { text: t('notice.empty') };
       };
       const noticeCopy = noticeFor();
+      const deductNotice = !!(notice && notice.kind === 'autoSpend');
+      const rechargeNotice = !!(notice && notice.kind === 'recharge');
+      const lowBalanceNotice = !!(notice && notice.kind === 'lowBalance');
 
       let autoMeta;
       if (wallet.auto.lastMicros !== null) autoMeta = t('auto.balance') + ' ' + microsMoney(wallet.auto.lastMicros);
@@ -966,7 +1145,6 @@ window.__ModuleLoader__.load({
       const fitsRight = pos.x + ROOT_WIDTH + 8 + panelW <= viewport.w - 8;
       const fitsLeft = pos.x - 8 - panelW >= 8;
       let panelStyle = { width: panelW + 'px' };
-      let noticeSide = pos.x > viewport.w / 2 ? { right: '0' } : { left: '0' };
       let panelMaxHeight = Math.min(520, Math.max(190, viewport.h - 16));
       if (fitsRight) {
         panelStyle.left = (ROOT_WIDTH + 8) + 'px';
@@ -981,11 +1159,16 @@ window.__ModuleLoader__.load({
         panelStyle.top = (alignedTop - pos.y) + 'px';
       }
       panelStyle.maxHeight = panelMaxHeight + 'px';
-      noticeSide.bottom = '160px';
 
-      const badgeClasses = 'nm-spend-badge' + (isOver ? ' nm-is-over' : isNear ? ' nm-is-near' : '');
       const panelTitleId = 'nm-wallet-title';
-      const budgetLabel = t('budget.label') + ' (' + currency + ')';
+      const idleFileForDisplay = reducedMotion ? idleFile.replace(/\.webp$/, '.png') : idleFile;
+      const idleAsset = expressionAssetUrl(idleFileForDisplay);
+      const petImage = petAnim ? expressionAssetUrl(petAnim.file) : idleAsset;
+      const petImageKey = petAnim ? petAnim.key : 'idle:' + idleFileForDisplay;
+      const noticeClass = 'nm-notice'
+        + (deductNotice ? ' nm-notice-deduct' : '')
+        + (rechargeNotice ? ' nm-notice-recharge' : '');
+      const noticeStyle = noticePlacement(pos, viewport, !!(deductNotice || rechargeNotice || lowBalanceNotice));
 
       return h(React.Fragment, null,
         h('style', null, CSS),
@@ -1009,25 +1192,38 @@ window.__ModuleLoader__.load({
             onPointerUp: finishDrag,
             onPointerCancel: finishDrag,
             onClick: onPetClick,
-          }, h('svg', {
-            className: 'nm-pet-svg',
-            viewBox: '0 0 200 184',
-            xmlns: 'http://www.w3.org/2000/svg',
+          }, h('img', {
+            key: petImageKey,
+            className: 'nm-pet-img',
+            src: petImage,
+            alt: '',
+            draggable: false,
             'aria-hidden': 'true',
-            focusable: 'false',
-            dangerouslySetInnerHTML: { __html: NAIMAO_ART },
           }))
         ),
         noticeCopy ? h('div', {
-          className: 'nm-notice' + (noticeCopy.over ? ' nm-notice-over' : ''),
+          className: noticeClass,
           role: 'status',
           'aria-live': 'polite',
-          style: noticeSide,
-        }, noticeCopy.text) : null,
+          style: noticeStyle,
+        },
+        deductNotice ? h(React.Fragment, null,
+          h('span', { className: 'nm-notice-coin', 'aria-hidden': 'true' }, '¥'),
+          h('span', { className: 'nm-notice-main' },
+            h('span', { className: 'nm-notice-kicker' }, t('notice.deduct')),
+            h('span', { className: 'nm-notice-line' },
+              h('b', { className: 'nm-notice-amount' }, '−' + microsMoney(notice.cents))),
+            h('span', { className: 'nm-notice-sub' }, t(notice.variant || DEDUCT_PHRASE_KEYS[0])))) :
+        rechargeNotice ? h(React.Fragment, null,
+          h('span', { className: 'nm-notice-coin', 'aria-hidden': 'true' }, '+'),
+          h('span', { className: 'nm-notice-main' },
+            h('span', { className: 'nm-notice-kicker' }, t('notice.recharge')),
+            h('b', { className: 'nm-notice-amount' }, '+' + microsMoney(notice.cents)))) :
+        noticeCopy.text) : null,
         h('button', {
           type: 'button',
           ref: badgeButtonRef,
-          className: badgeClasses,
+          className: 'nm-spend-badge',
           onClick: function () { triggerRef.current = 'badge'; openPanel(); },
           'aria-label': t('badge.today') + ' ' + microsMoney(todayMicros) + ' · ' + t('pet.label'),
           'aria-expanded': open ? 'true' : 'false',
@@ -1055,7 +1251,7 @@ window.__ModuleLoader__.load({
             'aria-label': t('panel.close'),
             onClick: function () { restoreFocusRef.current = true; setOpen(false); },
           }, '×')),
-        h('div', { className: 'nm-total-card' + (isOver ? ' nm-is-over' : '') },
+        h('div', { className: 'nm-total-card' },
           h('div', { className: 'nm-total-head' },
             h('div', null,
               h('div', { className: 'nm-total-label' }, t('panel.today')),
@@ -1080,52 +1276,10 @@ window.__ModuleLoader__.load({
           h('div', { className: 'nm-auto-meta' },
             h('span', null, autoMeta),
             autoStatus ? h('span', null, autoStatus) : null),
-          budget > 0
-            ? h('div', { className: 'nm-budget-row' + (isOver ? ' nm-budget-over' : ''), style: { marginTop: '8px' } },
-                isOver
-                  ? h(React.Fragment, null,
-                      h('span', null, t('panel.overBy')),
-                      h('b', null, microsMoney(monthMicros - budgetMicros)))
-                  : h(React.Fragment, null,
-                      h('span', null, t('panel.budget') + ' ' + money(budget)),
-                      h('b', null, t('panel.month') + ' ' + microsMoney(monthMicros))))
-            : h('div', { className: 'nm-budget-row', style: { marginTop: '8px' } }, h('span', null, t('panel.noBudget'))),
-          budget > 0 ? h('div', {
-            className: 'nm-progress',
-            role: 'progressbar',
-            'aria-label': t('panel.budget'),
-            'aria-valuemin': 0,
-            'aria-valuemax': budgetMicros,
-            'aria-valuenow': Math.min(monthMicros, budgetMicros),
-            'aria-valuetext': Math.round(ratio * 100) + '%',
-          }, h('div', {
-            className: 'nm-progress-fill' + (isOver ? ' nm-is-over' : isNear ? ' nm-is-near' : ''),
-            style: { width: ratio <= 0 ? '0%' : Math.min(100, Math.max(2, ratio * 100)) + '%' },
-          })) : null),
+          h('div', { className: 'nm-month-total' },
+            h('span', null, t('panel.month')),
+            h('b', null, microsMoney(monthMicros)))),
         h('div', { className: 'nm-estimate' }, t('auto.estimate')),
-        h('div', { className: 'nm-budget-area' },
-          !budgetOpen
-            ? h('button', { type: 'button', className: 'nm-linkbtn', onClick: openBudgetEditor },
-                h('span', null, budget > 0 ? t('budget.edit') : t('budget.open')),
-                h('b', null, budget > 0 ? money(budget) : t('budget.none')))
-            : h('form', { onSubmit: submitBudget, noValidate: true },
-                h('label', { className: 'nm-field-label', htmlFor: 'nm-wallet-budget' }, budgetLabel),
-                h('div', { className: 'nm-budget-edit-row' },
-                  h('input', {
-                    id: 'nm-wallet-budget',
-                    className: 'nm-input',
-                    type: 'text',
-                    inputMode: 'decimal',
-                    autoComplete: 'off',
-                    placeholder: t('budget.placeholder'),
-                    value: budgetInput,
-                    'aria-invalid': budgetError ? 'true' : undefined,
-                    onChange: function (event) { setBudgetInput(event.target.value); if (budgetError) setBudgetError(''); },
-                  }),
-                  h('button', { type: 'submit', className: 'nm-primary' }, t('budget.save')),
-                  h('button', { type: 'button', className: 'nm-secondary', onClick: function () { setBudgetOpen(false); setBudgetError(''); } }, t('budget.cancel'))),
-                h('div', { className: 'nm-field-hint' }, t('budget.clearHint')),
-                budgetError ? h('div', { className: 'nm-error', role: 'alert' }, budgetError) : null)),
         h('details', { className: 'nm-manual', onToggle: onManualToggle },
           h('summary', { className: 'nm-manual-summary' },
             h('span', { className: 'nm-chevron', 'aria-hidden': 'true' }, '›'),
@@ -1208,7 +1362,7 @@ window.__ModuleLoader__.load({
             name: 'shell.overlay',
             id: 'deepseek-cat-ledger',
             order: 40,
-          }, NaimaoWallet);
+          }, SiameseWallet);
         });
       },
     };

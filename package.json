@@ -1,8 +1,8 @@
 {
   "name": "dsh-deepseek-cat-ledger",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "type": "module",
-  "description": "Deepseek小猫记账本：a wiggling pear-shaped cat that tracks DeepSeek spending from your account balance.",
+  "description": "Deepseek小猫记账本（暹罗猫版）：用 20 个暹罗猫表情动图记录 DeepSeek 花费与充值。",
   "license": "MIT",
   "author": "Deepseek小猫记账本 contributors",
   "homepage": "https://github.com/xunyueing/deepseek-cat-ledger#readme",
@@ -21,7 +21,8 @@
     "dsh-bundle",
     "desktop-pet",
     "expense-tracker",
-    "balance"
+    "balance",
+    "siamese-cat"
   ],
   "engines": {
     "dsh": "^0.4.0-rc.1"
@@ -30,7 +31,8 @@
     ".": "./index.js",
     "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./assets/*": "./assets/*"
   },
   "files": [
     "index.js",
@@ -38,9 +40,10 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
+    "assets",
+    "docs",
     "README.md",
-    "LICENSE",
-    "docs"
+    "LICENSE"
   ],
   "dsh": {
     "bundle": {
